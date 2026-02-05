@@ -10,7 +10,7 @@ class AuthServiceProvider extends ServiceProvider
 {
     protected $policies = [
         User::class => UserPolicy::class,
-        // Register other model-policy mappings here...
+        // Register other model-policy mappings here....
     ];
 
     public function boot()
