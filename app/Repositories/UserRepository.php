@@ -22,29 +22,29 @@ class UserRepository implements UserInterface
             ->withQueryString();
     }
 
-    public function getUserById($id)
+    public function getUserById($userId)
     {
-        return User::find($id);
+        return User::find($userId);
     }
 
-    public function createUser(array $data)
+    public function createUser(array $userData)
     {
-        return User::create($data);
+        return User::create($userData);
     }
 
-    public function updateUser($id, array $data)
+    public function updateUser($userId, array $userData)
     {
-        $user = User::find($id);
+        $user = User::find($userId);
         if ($user) {
-            $user->update($data);
+            $user->update($userData);
             return $user;
         }
         return null;
     }
 
-    public function deleteUser($id)
+    public function deleteUser($userId)
     {
-        $user = User::find($id);
+        $user = User::find($userId);
         if ($user) {
             $user->delete();
             return true;

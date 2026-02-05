@@ -2,19 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Interfaces\UserInterface;
+use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    protected UserInterface $userInterface;
+    protected UserService $userService;
 
-    public function __construct(UserInterface $userInterface)
+    public function __construct(UserService $userService)
     {
-        $this->userInterface = $userInterface;
+        $this->userService = $userService;
 
         // This will automatically authorize index, create, store, edit, update, destroy
         $this->authorizeResource(User::class, 'user');
@@ -23,7 +24,7 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $searchTerm = $request->input('search');
-        $users = $this->userInterface->getUsers($searchTerm);
+        $users = $this->userService->getUsers($searchTerm);
 
         return inertia('Users/Index', compact('users', 'searchTerm'));
     }
@@ -33,25 +34,12 @@ class UserController extends Controller
         return inertia('Users/Create');
     }
 
-    public function store(Request $request)
+    public function store(StoreUserRequest $request)
     {
-        // ✅ validation OUTSIDE try/catch
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
-
+        $userData = $request->validated();
         try {
             DB::beginTransaction();
-
-            if ($request->hasFile('avatar')) {
-                $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
-            }
-
-            $this->userInterface->createUser($data);
-
+            $this->userService->createUser($userData);
             DB::commit();
 
             return redirect()
@@ -59,7 +47,6 @@ class UserController extends Controller
                 ->with('message', 'User created successfully.');
         } catch (\Throwable $e) {
             DB::rollBack();
-
             return back()->withErrors([
                 'general' => 'Something went wrong while creating the user.',
             ]);
@@ -71,23 +58,13 @@ class UserController extends Controller
         return inertia('Users/Edit', compact('user'));
     }
 
-    public function update(Request $request, User $user)
+    public function update(UpdateUserRequest $request, User $user)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
+        $userData = $request->validated();
 
         try {
             DB::beginTransaction();
-
-            if ($request->hasFile('avatar')) {
-                $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
-            }
-
-            $this->userInterface->updateUser($user->id, $data);
-
+            $this->userService->updateUser($user, $userData);
             DB::commit();
 
             return redirect()
@@ -104,7 +81,7 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
-        $this->userInterface->deleteUser($user->id);
+        $this->userService->deleteUser($user);
 
         return redirect()
             ->route('users.index')
