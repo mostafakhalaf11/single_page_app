@@ -15,7 +15,7 @@
                         alt="Avatar" class="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover" />
                     <Link class="nav-link" :href="route('dashboard')"
                         :class="{ 'bg-slate-700': $page.component === 'Dashboard' }">Dashboard</Link>
-                    <Link class="nav-link" :href="route('users.index')"
+                    <Link class="nav-link" v-if="$page.props.auth.can.users.viewAny" :href="route('users.index')"
                         :class="{ 'bg-slate-700': $page.component === 'Users/Index' }">Users</Link>
                     <Link class="nav-link" :href="route('logout')" method="post" as="button" type="button">Logout</Link>
                 </div>

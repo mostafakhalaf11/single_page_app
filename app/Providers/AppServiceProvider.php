@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
                 'can' => Auth::check() ? [
                     // Users CRUD
                     'users' => [
+                        'viewAny' => Auth::user()->can('viewAny', User::class),
                         'create' => Auth::user()->can('create', User::class),
                         'update' => Auth::user()->can('update', Auth::user(), User::class),
                         'delete' => Auth::user()->can('delete', Auth::user(), User::class),
@@ -38,5 +39,8 @@ class AppServiceProvider extends ServiceProvider
                 ] : [],
             ],
         ]);
+
+        // Register the Observers to dispatch events
+        User::observe(\App\Observers\UserObserver::class);
     }
 }

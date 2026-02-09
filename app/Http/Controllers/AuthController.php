@@ -2,35 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Http\Requests\UserRegistrationRequest;
+use App\Services\UserRegistrationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
-    {
-        // ✅ validation outside try/catch
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'avatar' => 'nullable|image|max:2048',
-        ]);
+    protected UserRegistrationService $userRegistrationService;
 
+    public function __construct(UserRegistrationService $userRegistrationService)
+    {
+        $this->userRegistrationService = $userRegistrationService;
+    }
+    public function register(UserRegistrationRequest $request)
+    {
+        $data = $request->validated();
         try {
             DB::beginTransaction();
-
-            if ($request->hasFile('avatar')) {
-                $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
-            }
-
-            $user = User::create($data);
-
+            $user = $this->userRegistrationService->register($data);
             DB::commit();
 
+            // Log the user in after successful registration
             Auth::login($user);
 
             return redirect()
